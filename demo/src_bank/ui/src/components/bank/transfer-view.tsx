@@ -12,6 +12,7 @@ import { Feedback, type Message } from '@/components/bank/feedback'
 import { SmsBanner } from '@/components/bank/sms-banner'
 import { api, ApiError, type Account, type Bank, type Transfer, type User } from '@/lib/api'
 import { initials, money } from '@/lib/format'
+import { requestId } from '@/lib/request-id'
 import { cn } from '@/lib/utils'
 
 const ACCOUNT_PATTERN = /^[A-Za-z0-9-]{4,34}$/
@@ -152,10 +153,10 @@ export function TransferView({ bank, user, accounts, onSent, onDone }: Props) {
     } catch {
       intent = null
     }
-    if (!intent || intent.fingerprint !== fingerprint) intent = { fingerprint, request_id: crypto.randomUUID() }
-    sessionStorage.setItem(intentKey, JSON.stringify(intent))
     setBusy(true)
     try {
+      if (!intent || intent.fingerprint !== fingerprint) intent = { fingerprint, request_id: requestId() }
+      sessionStorage.setItem(intentKey, JSON.stringify(intent))
       await issue({ id: '', requestId: intent.request_id, payload })
       go(3)
     } catch (error) {
