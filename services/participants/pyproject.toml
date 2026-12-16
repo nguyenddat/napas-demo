@@ -1,0 +1,21 @@
+[project]
+name = "napas-participants"
+version = "0.1.0"
+description = "Quản lý hồ sơ đăng ký và thành viên của hệ thống."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=51.0.1",
+    "fastapi>=0.166.0",
+    "httpx>=0.29.0",
+    "napas-database",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.56.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+napas-database = { workspace = true }

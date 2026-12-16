@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo liên ngân hàng · NAPAS</title>
+  <link rel="icon" href="/favicon.svg">
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; color: #153f34; font: 15px "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(#dae3dd 0.8px, transparent 1px) 0 0 / 20px 20px, #f1f5f2;
+    }
+    header, nav, .tools, main, button, a, label { display: flex; align-items: center }
+    header { background: #fff; border-bottom: 1px solid #dce4de; padding: 0 4vw; gap: 12px; height: 62px }
+    header img { width: 34px }
+    h1 { font-size: 18px; letter-spacing: -0.4px }
+    label { gap: 8px; margin-left: auto; font-size: 14px; cursor: pointer }
+    input { width: 17px; height: 17px; accent-color: #19533e }
+    main { justify-content: center; gap: clamp(16px, 4vw, 66px); padding: 16px 12px 24px }
+    section { width: min(440px, calc(46vw - 10px)) }
+    nav {
+      background: white; border: 1px solid #dae4dd; border-radius: 16px;
+      padding: 5px 8px 5px 14px; height: 52px; margin-bottom: 12px; gap: 10px;
+    }
+    select, button, a { cursor: pointer; color: inherit; border: 0; background: transparent; border-radius: 9px }
+    select { font: 650 16px "Segoe UI", system-ui, sans-serif; height: 36px; padding: 0 5px }
+    .tools { margin-left: auto }
+    button, a { width: 36px; height: 36px; justify-content: center }
+    button:hover, a:hover, select:hover { background: #eaf3ec }
+    :focus-visible { outline: 3px solid #358b69; outline-offset: 1px }
+    svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+    .screen {
+      position: relative; overflow: hidden; border-radius: 34px; background: white;
+      box-shadow: 0 0 0 4px #172e27, 0 16px 36px -12px #172e2740;
+    }
+    iframe { display: block; border: 0; transform-origin: top left }
+    @media (max-width: 720px) {
+      header { height: 56px; padding: 0 12px; gap: 7px }
+      h1 { font-size: 15px }
+      label { font-size: 12px; gap: 3px }
+      main { flex-direction: column; gap: 30px }
+      section { width: min(440px, 100%) }
+    }
+    @media (max-width: 380px) { header img { display: none } }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/favicon.svg" alt="NAPAS">
+    <h1>Demo liên ngân hàng</h1>
+    <label><input type="checkbox" checked> Vừa màn hình</label>
+  </header>
+  <main></main>
+  <template>
+    <section>
+      <nav>
+        <select></select>
+        <div class="tools">
+          <button type="button" title="Tải lại ngân hàng">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>
+          </button>
+          <a target="_blank" rel="noopener" title="Mở trong tab mới">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14m0-10H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5"/></svg>
+          </a>
+        </div>
+      </nav>
+      <div class="screen"><iframe></iframe></div>
+    </section>
+  </template>
+  <script>
+    const fit = document.querySelector('input')
+    const banks = ['BANK_A', 'BANK_B']
+    const panels = [0, 1].map(index => {
+      const panel = document.querySelector('template').content.firstElementChild.cloneNode(true)
+      const select = panel.querySelector('select')
+      const frame = panel.querySelector('iframe')
+      const link = panel.querySelector('a')
+      const reload = panel.querySelector('button')
+      select.setAttribute('aria-label', 'Chọn ngân hàng ở khung ' + (index + 1))
+      banks.forEach(name => select.add(new Option(name)))
+      select.selectedIndex = index
+      function showBank() {
+        const name = select.value
+        frame.title = name
+        link.href = frame.src = '/bank-' + name.at(-1).toLowerCase() + '/'
+        reload.setAttribute('aria-label', 'Tải lại ' + name)
+        link.setAttribute('aria-label', 'Mở ' + name + ' trong tab mới')
+      }
+      reload.onclick = () => { frame.src = link.href }
+      select.onchange = () => { showBank(); updateChoices() }
+      showBank()
+      document.querySelector('main').append(panel)
+      return {panel, select, frame}
+    })
+
+    // Hai khung cùng ngân hàng sẽ dùng chung cookie phiên.
+    function updateChoices() {
+      panels.forEach(({select}, i) => {
+        for (const option of select.options) option.disabled = option.value === panels[1 - i].select.value
+      })
+    }
+    function resize() {
+      for (const {panel, frame} of panels) {
+        panel.style.maxWidth = ''
+        const width = panel.clientWidth
+        const height = Math.max(460, Math.min(956, innerHeight - 166))
+        const scale = fit.checked ? Math.min(1, height / 826) : 1
+        const frameWidth = Math.min(440, width / scale)
+        panel.style.maxWidth = frameWidth * scale + 'px'
+        frame.parentElement.style.height = height + 'px'
+        frame.style.width = frameWidth + 'px'
+        frame.style.height = height / scale + 'px'
+        frame.style.transform = 'scale(' + scale + ')'
+      }
+    }
+    updateChoices()
+    fit.onchange = resize
+    window.addEventListener('resize', resize)
+    resize()
+  </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+map $bank $bank_upstream {
+    a http://bank-a:8010;
+    b http://bank-b:8010;
+}
+
+map $http_origin $bank_origin {
+    default "null";
+    "" "";
+    "${NAPAS_DEMO_PUBLIC_ORIGIN}" "http://bank-demo";
+}
+
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    resolver 127.0.0.11 ipv6=off valid=10s;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location ~ ^/bank-(?<bank>[ab])(?<bank_path>/(?:$|(?:api|static)/.*))$ {
+        proxy_pass $bank_upstream$bank_path$is_args$args;
+        proxy_set_header Host bank-demo;
+        proxy_set_header Origin $bank_origin;
+        proxy_hide_header Content-Security-Policy;
+        add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'" always;
+    }
+}
+
+server {
+    listen 81;
+    resolver 127.0.0.11 ipv6=off valid=10s;
+
+    location ~ ^/bank-(?<bank>[ab])(?<bank_path>/internal/switch/(?:credits|accounts/inquiry))$ {
+        limit_except POST { deny all; }
+        proxy_pass $bank_upstream$bank_path$is_args$args;
+    }
+
+    location / { return 404; }
+}

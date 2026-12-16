@@ -1,0 +1,16 @@
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location = /api/overview {
+        limit_except GET { deny all; }
+        proxy_pass http://${NAPAS_APP_PRIVATE_IP}:30803/v1/nhnn/overview;
+        proxy_pass_request_headers off;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 15s;
+    }
+}

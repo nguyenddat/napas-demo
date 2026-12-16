@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>NHNN mô phỏng · Sổ quyết toán</title>
+    <link rel="stylesheet" href="/dashboard.css">
+    <script src="/dashboard.js" type="module"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="container topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">NH</span>
+          <span>NHNN mô phỏng</span>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Sổ quyết toán">
+          <button type="button" id="register-tab" role="tab" aria-controls="register-panel" aria-selected="true">Sổ theo kỳ</button>
+          <button type="button" id="detail-tab" role="tab" aria-controls="detail-panel" aria-selected="false" tabindex="-1">Chi tiết kỳ</button>
+        </div>
+        <button type="button" id="refresh" class="refresh">Làm mới</button>
+      </div>
+    </header>
+    <main class="container">
+      <p id="status" class="muted" role="status">Đang tải sổ quyết toán…</p>
+      <p id="error" role="alert" hidden></p>
+      <div id="overview" hidden>
+        <section id="register-panel" class="panel" role="tabpanel" aria-labelledby="register-tab">
+          <h1>Sổ quyết toán theo kỳ</h1>
+          <section class="card" aria-labelledby="batches-heading">
+            <h2 id="batches-heading">Danh sách kỳ bù trừ</h2>
+            <p class="muted">20 kỳ gần nhất và trạng thái quyết toán</p>
+            <p id="batches-empty" class="empty" hidden>Chưa có kỳ bù trừ đã chốt.</p>
+            <div class="table-wrap" id="batches">
+              <table aria-labelledby="batches-heading">
+                <thead><tr>
+                  <th scope="col">Kỳ bù trừ</th><th scope="col">Ngày làm việc</th><th scope="col" class="number">Số lệnh</th>
+                  <th scope="col" class="number">Phải trả ròng</th><th scope="col" class="number">Phải thu ròng</th><th scope="col">Trạng thái</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+          <div class="metrics">
+            <section class="card">
+              <h2>Tổng số dư quyết toán</h2>
+              <p class="muted">Số dư cộng gộp của các ngân hàng</p>
+              <p class="metric-value" id="account-total"></p>
+            </section>
+            <section class="card">
+              <h2>Tổng tiền đã nạp</h2>
+              <p class="muted">Nguồn nạp lũy kế vào sổ mô phỏng</p>
+              <p class="metric-value" id="funding-total"></p>
+            </section>
+            <section class="card">
+              <h2>Chênh lệch đối soát</h2>
+              <p class="muted">Tổng số dư trừ tổng tiền đã nạp</p>
+              <div class="metric-result">
+                <p class="metric-value" id="balance-difference"></p>
+                <span class="badge" id="audit-status"></span>
+              </div>
+            </section>
+          </div>
+          <p id="audit-issues" role="alert" hidden></p>
+          <section class="card" aria-labelledby="accounts-heading">
+            <h2 id="accounts-heading">Số dư từng ngân hàng</h2>
+            <p id="accounts-empty" class="empty" hidden>Chưa có tài khoản quyết toán ghi sổ.</p>
+            <div class="table-wrap" id="accounts">
+              <table aria-labelledby="accounts-heading">
+                <thead><tr><th scope="col">Ngân hàng</th><th scope="col" class="number">Số dư tại NHNN mô phỏng</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+        <section id="detail-panel" class="panel" role="tabpanel" aria-labelledby="detail-tab" hidden>
+          <div class="detail-heading">
+            <h1 id="detail-title" tabindex="-1">Chi tiết kỳ</h1>
+            <label class="period-picker" id="period-picker" hidden>
+              <span>Kỳ bù trừ</span>
+              <select id="batch-select"></select>
+            </label>
+          </div>
+          <p id="detail-empty" class="card muted" hidden>Chưa có kỳ bù trừ để xem chi tiết.</p>
+          <section id="batch-detail" class="card" aria-labelledby="detail-heading" hidden>
+            <div class="detail-heading">
+              <div>
+                <h2 id="detail-heading"></h2>
+                <p id="detail-meta" class="muted"></p>
+              </div>
+              <div class="status-badges">
+                <span class="badge" id="detail-status"></span>
+                <span class="badge" id="batch-balance"></span>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table aria-label="Nghĩa vụ ròng theo ngân hàng">
+                <thead><tr><th scope="col">Ngân hàng</th><th scope="col" class="number" id="debit-heading">Ghi Nợ</th><th scope="col" class="number" id="credit-heading">Ghi Có</th></tr></thead>
+                <tbody id="positions"></tbody>
+                <tfoot id="batch-totals"></tfoot>
+              </table>
+            </div>
+            <p id="settlement-reference" class="muted reference" hidden></p>
+          </section>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

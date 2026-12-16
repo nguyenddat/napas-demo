@@ -1,0 +1,97 @@
+name: napas-demo
+
+x-bank: &bank
+  image: napas-bank-demo:ec2
+  build:
+    context: .
+    dockerfile: deploy/bank/Dockerfile
+  restart: unless-stopped
+  extra_hosts:
+    - napas-db.example.internal:${NAPAS_DB_PRIVATE_IP:?Thiếu IP riêng của EC2 DB}
+
+x-bank-env: &bank-env
+  BANK_DEMO_HOST: 0.0.0.0
+  BANK_DEMO_PORT: "8010"
+  BANK_DEMO_ALLOW_DUAL_VIEW: "true"
+  BANK_DEMO_SECURE_COOKIE: "false"
+  BANK_DEMO_GATEWAY_URL: http://${NAPAS_APP_PRIVATE_IP:?Thiếu IP riêng của EC2 app}:30800
+
+x-bank-a: &bank-a
+  <<: *bank
+  environment:
+    <<: *bank-env
+    BANK_DEMO_BANK_CODE: BANK_A
+    BANK_DEMO_BANK_NAME: Ngân hàng mô phỏng A
+    BANK_DEMO_DATABASE_URL: postgresql://napas_demo_banks:${BANK_DB_PASSWORD:?Thiếu mật khẩu PostgreSQL}@napas-db.example.internal:30432/napas_bank_a?sslmode=verify-full&sslrootcert=/tls/napas-db-ca.crt
+    BANK_DEMO_SIGNING_KEY_FILE: /keys/bank.pem
+    BANK_DEMO_SWITCH_KEY: ${BANK_A_SWITCH_KEY:?Thiếu khóa adapter A}
+  volumes:
+    - ./tls/napas-db-ca.crt:/tls/napas-db-ca.crt:ro
+    - ./secrets/BANK_A.pem:/keys/bank.pem:ro
+
+x-bank-b: &bank-b
+  <<: *bank
+  environment:
+    <<: *bank-env
+    BANK_DEMO_BANK_CODE: BANK_B
+    BANK_DEMO_BANK_NAME: Ngân hàng mô phỏng B
+    BANK_DEMO_DATABASE_URL: postgresql://napas_demo_banks:${BANK_DB_PASSWORD:?Thiếu mật khẩu PostgreSQL}@napas-db.example.internal:30432/napas_bank_b?sslmode=verify-full&sslrootcert=/tls/napas-db-ca.crt
+    BANK_DEMO_SIGNING_KEY_FILE: /keys/bank.pem
+    BANK_DEMO_SWITCH_KEY: ${BANK_B_SWITCH_KEY:?Thiếu khóa adapter B}
+  volumes:
+    - ./tls/napas-db-ca.crt:/tls/napas-db-ca.crt:ro
+    - ./secrets/BANK_B.pem:/keys/bank.pem:ro
+
+x-health: &health
+  test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/api/bank', timeout=2)"]
+  interval: 3s
+  timeout: 3s
+  retries: 20
+
+services:
+  bank-a:
+    <<: *bank-a
+    command: [python, main.py]
+    healthcheck: *health
+  bank-b:
+    <<: *bank-b
+    command: [python, main.py]
+    healthcheck: *health
+  reconciler-a:
+    <<: *bank-a
+    command: [python, reconciler.py]
+    depends_on:
+      bank-a: {condition: service_healthy}
+  reconciler-b:
+    <<: *bank-b
+    command: [python, reconciler.py]
+    depends_on:
+      bank-b: {condition: service_healthy}
+
+  dual:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "38100:80"
+      - "${NAPAS_DEMO_PRIVATE_IP:?Thiếu IP riêng của EC2 demo}:38101:81"
+    environment:
+      NAPAS_DEMO_PUBLIC_ORIGIN: ${NAPAS_DEMO_PUBLIC_ORIGIN:?Thiếu địa chỉ web demo}
+      NGINX_ENVSUBST_FILTER: "^NAPAS_DEMO_PUBLIC_ORIGIN$"
+    volumes:
+      - ./nginx/dual.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./demo/src_bank/dual/index.html:/usr/share/nginx/html/index.html:ro
+      - ./demo/src_bank/ui/public/static/favicon.svg:/usr/share/nginx/html/favicon.svg:ro
+    depends_on:
+      bank-a: {condition: service_healthy}
+      bank-b: {condition: service_healthy}
+
+  nhnn:
+    image: napas-nhnn-demo:ec2
+    build: ./demo/src_NHNN
+    restart: unless-stopped
+    ports: ["38040:80"]
+    environment:
+      NAPAS_APP_PRIVATE_IP: ${NAPAS_APP_PRIVATE_IP}
+      NGINX_ENVSUBST_FILTER: "^NAPAS_APP_PRIVATE_IP$"
+    volumes:
+      - ./nginx/nhnn.conf.template:/etc/nginx/templates/default.conf.template:ro

@@ -1,0 +1,19 @@
+name: napas-nhnn
+
+services:
+  dashboard:
+    build: .
+    image: napas-nhnn-demo:dev
+    restart: unless-stopped
+    ports: ["127.0.0.1:38040:80"]
+    networks: [default, settlement-read]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+networks:
+  settlement-read:
+    external: true
+    name: napas-nhnn-demo
